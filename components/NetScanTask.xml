@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scans the Roku's local /24 network for WebDAV media servers (Ellis TV bridge, NAS) and SMB computers. -->
+<component name="NetScanTask" extends="Task">
+    <interface>
+        <field id="progress" type="string"/>
+        <!-- Array of { kind: "dav" | "smb", ip, port, url, login (Boolean), label } -->
+        <field id="found" type="array"/>
+        <field id="done" type="boolean"/>
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/NetScanTask.brs"/>
+</component>

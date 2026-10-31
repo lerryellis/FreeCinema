@@ -5,6 +5,8 @@
         <field id="country" type="string"/>
         <field id="filesUrl" type="string"/>
         <field id="davUrl" type="string"/>
+        <!-- Tried when davUrl gives nothing, e.g. away from home (Tailscale Funnel / public HTTPS). -->
+        <field id="davRemoteUrl" type="string"/>
         <field id="channels" type="array"/>
         <field id="rows" type="node"/>
         <field id="error" type="string"/>

@@ -212,9 +212,21 @@ function getDavUrl() as String
     return ""
 end function
 
+function getDavRemoteUrl() as String
+    sec = CreateObject("roRegistrySection", "FreeCinema")
+    if sec.Exists("davRemoteUrl") then return sec.Read("davRemoteUrl")
+    return ""
+end function
+
+sub saveSetting(key as String, value as String)
+    sec = CreateObject("roRegistrySection", "FreeCinema")
+    sec.Write(key, value)
+    sec.Flush()
+end sub
+
 sub loadPlaylist()
     url = getPlaylistUrl()
-    if url = "" and getFilesUrl() = "" and getDavUrl() = ""
+    if url = "" and getFilesUrl() = "" and getDavUrl() = "" and getDavRemoteUrl() = ""
         showStatus("No source URL set yet." + chr(10) + "Press * on your remote to set a playlist, files website, or NAS WebDAV URL.")
         return
     end if
@@ -233,6 +245,7 @@ sub loadPlaylist()
     m.task.country = getCountry()
     m.task.filesUrl = getFilesUrl()
     m.task.davUrl = getDavUrl()
+    m.task.davRemoteUrl = getDavRemoteUrl()
     m.task.control = "run"
 end sub
 
@@ -1024,7 +1037,9 @@ sub showMenu()
     menuRow(root, "search", "Search channels", "", false)
     menuRow(root, "url", "Set playlist URL", "", false)
     menuRow(root, "files", "Set My Files website", "", false)
-    menuRow(root, "nas", "Set NAS / WebDAV URL", "", false)
+    menuRow(root, "scan", "Scan network for media", "", false)
+    menuRow(root, "nas", "Set NAS / WebDAV URL (home)", "", false)
+    menuRow(root, "nasRemote", "Set NAS URL (away from home)", "", false)
     menuRow(root, "reload", "Reload playlist", "", false)
 
     m.optionsMenu.content = root
@@ -1091,9 +1106,82 @@ sub onMenuSelected()
         showKeyboard("My Files website URL", getFilesUrl(), "files")
     else if action = "nas"
         showKeyboard("NAS WebDAV URL  e.g. http://user:pass@192.168.1.20:5005/videos", getDavUrl(), "nas")
+    else if action = "scan"
+        startNetworkScan()
+    else if action = "nasRemote"
+        showKeyboard("Remote NAS URL  e.g. https://user:pass@nii-linux.tailnet.ts.net/", getDavRemoteUrl(), "nasRemote")
     else if action = "reload"
         loadPlaylist()
     end if
+end sub
+
+' ---------- Network scan (NAS / shared drives) ----------
+
+sub startNetworkScan()
+    if m.scanTask <> invalid
+        m.scanTask.unobserveField("done")
+        m.scanTask.unobserveField("progress")
+        m.scanTask.control = "stop"
+    end if
+    showToast("Scanning your network for media servers and shared drives...")
+    m.scanTask = CreateObject("roSGNode", "NetScanTask")
+    m.scanTask.observeField("progress", "onScanProgress")
+    m.scanTask.observeField("done", "onScanDone")
+    m.scanTask.control = "run"
+end sub
+
+sub onScanProgress()
+    showToast(m.scanTask.progress)
+end sub
+
+sub onScanDone()
+    if m.scanTask.done <> true then return
+    m.scanFound = m.scanTask.found
+    if m.scanFound = invalid then m.scanFound = []
+    if m.scanFound.Count() = 0
+        showMessage("Nothing found", "No media servers or shared drives answered on this network." + chr(10) + chr(10) + "Start the Ellis TV bridge (scripts/nas-bridge.sh) on the computer with your files, then scan again.")
+        return
+    end if
+    labels = []
+    for each f in m.scanFound
+        labels.Push(f.label)
+    end for
+    labels.Push("Cancel")
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = "Found on your network"
+    dialog.message = ["Pick a media server to browse. Shared drives (SMB) play through the Ellis TV bridge."]
+    dialog.buttons = labels
+    dialog.observeFieldScoped("buttonSelected", "onScanPick")
+    m.top.dialog = dialog
+end sub
+
+sub onScanPick()
+    index = m.top.dialog.buttonSelected
+    m.top.dialog.close = true
+    if index < 0 or index >= m.scanFound.Count() then return
+    f = m.scanFound[index]
+    if f.kind = "smb"
+        showMessage("Shared drive at " + f.ip, "Roku can't play SMB directly. On that computer run the Ellis TV bridge:" + chr(10) + chr(10) + "  ./scripts/nas-bridge.sh" + chr(10) + chr(10) + "with SMB_HOST or MEDIA_DIR and BRIDGE_USER / BRIDGE_PASS in .env, then scan again and pick the bridge.")
+        return
+    end if
+    m.scanServer = f
+    if f.login
+        showKeyboard("Username for " + f.ip, "", "davUser")
+    else
+        useScannedServer("", "")
+    end if
+end sub
+
+' Saves the picked server as the home NAS URL (login embedded, see MyFiles SplitCredentials).
+sub useScannedServer(user as String, pass as String)
+    url = m.scanServer.url
+    if user <> ""
+        esc = CreateObject("roUrlTransfer")
+        url = "http://" + esc.Escape(user) + ":" + esc.Escape(pass) + "@" + m.scanServer.ip + ":" + StrI(m.scanServer.port).Trim() + "/"
+    end if
+    saveSetting("davUrl", url)
+    showToast("Loading files from " + m.scanServer.ip + " ...")
+    loadPlaylist()
 end sub
 
 sub showKeyboard(title as String, text as String, purpose as String)
@@ -1124,10 +1212,17 @@ sub onKeyboardButton()
         sec.Flush()
         loadPlaylist()
     else if m.keyboardPurpose = "nas"
-        sec = CreateObject("roRegistrySection", "FreeCinema")
-        sec.Write("davUrl", text.Trim())
-        sec.Flush()
+        saveSetting("davUrl", text.Trim())
         loadPlaylist()
+    else if m.keyboardPurpose = "nasRemote"
+        saveSetting("davRemoteUrl", text.Trim())
+        loadPlaylist()
+    else if m.keyboardPurpose = "davUser"
+        m.scanUser = text.Trim()
+        showKeyboard("Password for " + m.scanServer.ip, "", "davPass")
+        if m.top.dialog.textEditBox <> invalid then m.top.dialog.textEditBox.secureMode = true
+    else if m.keyboardPurpose = "davPass"
+        useScannedServer(m.scanUser, text)
     end if
 end sub
 
