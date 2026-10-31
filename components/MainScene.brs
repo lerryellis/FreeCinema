@@ -218,6 +218,12 @@ function getDavRemoteUrl() as String
     return ""
 end function
 
+' DLNA discovery is on unless turned off in the menu.
+function isDlnaOn() as Boolean
+    sec = CreateObject("roRegistrySection", "FreeCinema")
+    return not (sec.Exists("dlna") and sec.Read("dlna") = "off")
+end function
+
 sub saveSetting(key as String, value as String)
     sec = CreateObject("roRegistrySection", "FreeCinema")
     sec.Write(key, value)
@@ -246,6 +252,7 @@ sub loadPlaylist()
     m.task.filesUrl = getFilesUrl()
     m.task.davUrl = getDavUrl()
     m.task.davRemoteUrl = getDavRemoteUrl()
+    m.task.dlna = isDlnaOn()
     m.task.control = "run"
 end sub
 
@@ -1006,6 +1013,11 @@ function menuRow(parent as Object, id as String, title as String, value as Strin
     return row
 end function
 
+function dlnaLabel() as String
+    if isDlnaOn() then return "On"
+    return "Off"
+end function
+
 function hasCountryToggle() as Boolean
     index = getSourceIndex()
     return index >= 0 and PlaylistSources()[index].country <> ""
@@ -1037,6 +1049,7 @@ sub showMenu()
     menuRow(root, "search", "Search channels", "", false)
     menuRow(root, "url", "Set playlist URL", "", false)
     menuRow(root, "files", "Set My Files website", "", false)
+    menuRow(root, "dlna", "Home media servers (DLNA)", dlnaLabel(), true)
     menuRow(root, "scan", "Scan network for media", "", false)
     menuRow(root, "nas", "Set NAS / WebDAV URL (home)", "", false)
     menuRow(root, "nasRemote", "Set NAS URL (away from home)", "", false)
@@ -1081,6 +1094,10 @@ sub onMenuCycle()
     else if row.id = "quality"
         stepQuality(c.delta)
         row.description = qualityOptions()[getQualityIndex()].short
+    else if row.id = "dlna"
+        if isDlnaOn() then saveSetting("dlna", "off") else saveSetting("dlna", "on")
+        row.description = dlnaLabel()
+        m.reloadOnClose = true
     else if row.id = "country"
         if getCountry() = "" then saveCountry("us") else saveCountry("")
         row.description = countryLabel()
@@ -1139,7 +1156,7 @@ sub onScanDone()
     m.scanFound = m.scanTask.found
     if m.scanFound = invalid then m.scanFound = []
     if m.scanFound.Count() = 0
-        showMessage("Nothing found", "No media servers or shared drives answered on this network." + chr(10) + chr(10) + "Start the Ellis TV bridge (scripts/nas-bridge.sh) on the computer with your files, then scan again.")
+        showMessage("Nothing found", "No WebDAV servers or shared drives answered on this network." + chr(10) + chr(10) + "DLNA media servers are found automatically and appear as ""DLNA ..."" categories. For SMB-only shares, start the Ellis TV bridge (scripts/nas-bridge.sh) on that computer, then scan again.")
         return
     end if
     labels = []

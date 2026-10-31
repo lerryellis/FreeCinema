@@ -7,6 +7,8 @@
         <field id="davUrl" type="string"/>
         <!-- Tried when davUrl gives nothing, e.g. away from home (Tailscale Funnel / public HTTPS). -->
         <field id="davRemoteUrl" type="string"/>
+        <!-- Look for DLNA / UPnP media servers on the home network. -->
+        <field id="dlna" type="boolean"/>
         <field id="channels" type="array"/>
         <field id="rows" type="node"/>
         <field id="error" type="string"/>
@@ -14,5 +16,6 @@
     <script type="text/brightscript" uri="pkg:/components/Config.brs"/>
     <script type="text/brightscript" uri="pkg:/components/Categories.brs"/>
     <script type="text/brightscript" uri="pkg:/components/MyFiles.brs"/>
+    <script type="text/brightscript" uri="pkg:/components/Dlna.brs"/>
     <script type="text/brightscript" uri="pkg:/components/PlaylistTask.brs"/>
 </component>

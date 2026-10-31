@@ -10,6 +10,7 @@ sub run()
     if m.top.davUrl <> "" then davRows = LoadWebDavFiles(m.top.davUrl)
     if davRows.Count() = 0 and m.top.davRemoteUrl <> "" then davRows = LoadWebDavFiles(m.top.davRemoteUrl)
     myRows.Append(davRows)
+    if m.top.dlna then myRows.Append(LoadDlnaServers())
 
     channels = []
     url = m.top.url
@@ -19,7 +20,7 @@ sub run()
     end if
 
     if channels.Count() = 0 and myRows.Count() = 0
-        if url <> "" and m.top.filesUrl = "" and m.top.davUrl = "" and m.top.davRemoteUrl = ""
+        if url <> "" and m.top.filesUrl = "" and m.top.davUrl = "" and m.top.davRemoteUrl = "" and not m.top.dlna
             m.top.error = "Could not load any channels from:" + chr(10) + url
             if m.top.country <> "" then m.top.error = m.top.error + chr(10) + "Try * > Show all countries."
         else
