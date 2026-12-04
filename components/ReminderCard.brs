@@ -45,7 +45,7 @@ sub render()
     autoText = "Off"
     if m.auto then autoText = "On"
     rows = [
-        { label: "Switch to channel automatically", value: autoText }
+        { label: "Auto-switch channel", value: autoText }
         { label: "Countdown before switching", value: StrI(CountdownChoices()[m.countIdx]).Trim() + " seconds" }
         { label: "Start the countdown", value: LeadChoices()[m.leadIdx].label }
     ]
