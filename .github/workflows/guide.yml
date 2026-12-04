@@ -1,0 +1,30 @@
+# Rebuilds the compact program guide (scripts/build_guide.py) and publishes it to the "guide" branch,
+# which the Roku app reads from raw.githubusercontent.com. The branch holds a single commit with guide.json.
+name: Program guide
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build guide.json
+        run: python3 scripts/build_guide.py guide.json
+      - name: Publish to the guide branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          blob=$(git hash-object -w guide.json)
+          tree=$(printf '100644 blob %s\tguide.json\n' "$blob" | git mktree)
+          commit=$(git commit-tree "$tree" -m "Program guide $(date -u +%Y-%m-%dT%H:%MZ)")
+          git push --force origin "$commit:refs/heads/guide"

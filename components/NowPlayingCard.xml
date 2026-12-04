@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Full-screen "now playing" card (bottom-right) and clock (top-right). Set info, then show = true;
+     it fades out by itself after 6 seconds. -->
+<component name="NowPlayingCard" extends="Group">
+    <interface>
+        <!-- { channel, logo, program: [start, end, title, desc] or invalid, upNext: same or invalid } -->
+        <field id="info" type="assocarray" onChange="render"/>
+        <field id="show" type="boolean" alwaysNotify="true" onChange="onShow"/>
+        <field id="hide" type="boolean" alwaysNotify="true" onChange="onHide"/>
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Guide.brs"/>
+    <script type="text/brightscript" uri="pkg:/components/NowPlayingCard.brs"/>
+    <children>
+        <Group id="root" opacity="0">
+            <Label
+                id="clock"
+                translation="[1500,36]"
+                width="380"
+                horizAlign="right"
+                color="0xFFFFFFFF"
+                font="font:MediumBoldSystemFont"/>
+            <Group id="card" translation="[1240,770]">
+                <Rectangle id="bg" width="640" height="270" color="0x0A0A0CE0"/>
+                <Rectangle width="640" height="2" color="0xFFFFFF1A"/>
+                <Poster
+                    id="logo"
+                    translation="[28,28]"
+                    width="150"
+                    height="90"
+                    loadWidth="150"
+                    loadHeight="90"
+                    loadDisplayMode="scaleToFit"
+                    failedBitmapUri="pkg:/images/default_logo.png"/>
+                <Label
+                    id="channel"
+                    translation="[196,26]"
+                    width="416"
+                    wrap="false"
+                    color="0xC9CDDAFF"
+                    font="font:SmallestSystemFont"/>
+                <Label
+                    id="title"
+                    translation="[196,58]"
+                    width="416"
+                    height="72"
+                    wrap="true"
+                    maxLines="2"
+                    color="0xFFFFFFFF"
+                    font="font:MediumBoldSystemFont"/>
+                <Rectangle id="barTrack" translation="[28,142]" width="584" height="10" color="0xFFFFFF2E"/>
+                <Rectangle id="barFill" translation="[28,142]" width="0" height="10" color="0xF5C518FF"/>
+                <Label
+                    id="live"
+                    translation="[28,164]"
+                    text="LIVE"
+                    color="0xFF4D5EFF"
+                    font="font:SmallestBoldSystemFont"/>
+                <Label
+                    id="times"
+                    translation="[96,164]"
+                    width="300"
+                    color="0xC9CDDAFF"
+                    font="font:SmallestSystemFont"/>
+                <Label
+                    id="left"
+                    translation="[392,164]"
+                    width="220"
+                    horizAlign="right"
+                    color="0xC9CDDAFF"
+                    font="font:SmallestSystemFont"/>
+                <Rectangle id="divider" translation="[28,206]" width="584" height="2" color="0xFFFFFF24"/>
+                <Label
+                    id="next"
+                    translation="[28,220]"
+                    width="584"
+                    wrap="false"
+                    color="0xFFFFFFFF"
+                    font="font:SmallestSystemFont"/>
+            </Group>
+        </Group>
+        <Animation id="fade" duration="0.3" easeFunction="outQuad">
+            <FloatFieldInterpolator id="fadeKeys" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="root.opacity"/>
+        </Animation>
+        <Timer id="hideTimer" duration="6" repeat="false"/>
+    </children>
+</component>

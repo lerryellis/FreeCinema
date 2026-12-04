@@ -8,6 +8,8 @@
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Config.brs"/>
     <script type="text/brightscript" uri="pkg:/components/Favorites.brs"/>
+    <script type="text/brightscript" uri="pkg:/components/Guide.brs"/>
+    <script type="text/brightscript" uri="pkg:/components/Reminders.brs"/>
     <script type="text/brightscript" uri="pkg:/components/MainScene.brs"/>
     <children>
         <Rectangle id="background" width="1920" height="1080" color="0x000000FF"/>
@@ -74,6 +76,12 @@
                 color="0xFFFFFFFF"
                 font="font:MediumSystemFont"/>
         </Group>
+
+        <!-- Full-screen now-playing card (bottom-right) and clock. -->
+        <NowPlayingCard id="nowCard"/>
+
+        <!-- Program guide; while open the scene moves the Video into its top-right window. -->
+        <GuideScreen id="guide" visible="false"/>
 
         <OptionsMenu id="optionsMenu" visible="false"/>
 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Downloads the compact program guide (guide.json) in the background. -->
+<component name="GuideTask" extends="Task">
+    <interface>
+        <field id="url" type="string"/>
+        <!-- { "<channel key>": [[start, stop, title, desc], ...] }, or {} when unavailable -->
+        <field id="guide" type="assocarray"/>
+        <field id="done" type="boolean"/>
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/GuideTask.brs"/>
+</component>

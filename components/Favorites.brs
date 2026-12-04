@@ -122,6 +122,8 @@ end sub
 ' All rows for the panel: favorites first, then the playlist categories.
 function allRows() as Object
     rows = []
+    ' "Guide" opens the program guide; it has no channels of its own.
+    if m.guideRow <> invalid then rows.Push(m.guideRow)
     if m.favRows <> invalid then rows.Append(m.favRows)
     if m.allContent <> invalid
         for i = 0 to m.allContent.getChildCount() - 1

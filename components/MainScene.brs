@@ -24,7 +24,18 @@ sub init()
     ' Hidden until the first load finishes, so the loading screen shows the video behind it.
     m.panel.visible = false
 
+    m.nowCard = m.top.findNode("nowCard")
+    m.guide = m.top.findNode("guide")
+    m.guide.observeField("action", "onGuideAction")
+    m.guideOpen = false
+    m.guideData = invalid
+    m.countdown = invalid
+    m.guideRow = CreateObject("roSGNode", "ContentNode")
+    m.guideRow.id = "guide"
+    m.guideRow.title = "Guide"
+
     m.categoryList.observeField("itemFocused", "onCategoryFocused")
+    m.categoryList.observeField("itemSelected", "onCategorySelected")
     m.channelList.observeField("itemSelected", "onChannelSelected")
     m.channelList.observeField("itemFocused", "updateHint")
     m.video.observeField("state", "onVideoState")
@@ -42,6 +53,22 @@ sub init()
     m.qualityTimer.duration = 1.2
     m.qualityTimer.observeField("fire", "onQualityTimer")
     m.top.appendChild(m.qualityTimer)
+
+    ' Program guide data (refreshed every 30 min) and reminder checks (every 5 s).
+    m.guideRefresh = CreateObject("roSGNode", "Timer")
+    m.guideRefresh.duration = 1800
+    m.guideRefresh.repeat = true
+    m.guideRefresh.observeField("fire", "loadGuideData")
+    m.top.appendChild(m.guideRefresh)
+    m.guideRefresh.control = "start"
+    m.reminderTimer = CreateObject("roSGNode", "Timer")
+    m.reminderTimer.duration = 5
+    m.reminderTimer.repeat = true
+    m.reminderTimer.observeField("fire", "checkReminders")
+    m.top.appendChild(m.reminderTimer)
+    loadReminders()
+    m.reminderTimer.control = "start"
+    loadGuideData()
 
     m.channels = []
     m.allContent = invalid
@@ -273,7 +300,7 @@ sub onRowsLoaded()
     refreshFavoriteRows()
 
     m.searchActive = false
-    showLists(allRows(), 0, 0)
+    showLists(allRows(), firstCategoryIndex(), 0)
     revealPlayingChannel()
     m.panel.visible = true
     if m.playing <> invalid then setBarVisible(true)
@@ -559,6 +586,10 @@ sub updateHint()
         base = StrI(m.channels.Count()).Trim() + " channels  -  " + qualityOptions()[getQualityIndex()].short + "  -  * Menu"
     end if
     item = focusedChannel()
+    if focusedRowIsGuide()
+        m.hint.text = base + chr(10) + "OK: open the program guide"
+        return
+    end if
     if m.showTip = true
         base = base + chr(10) + "Tip: press * to change source, quality or subtitles"
     else if item <> invalid
@@ -708,6 +739,7 @@ end function
 ' ---------- Panel ----------
 
 sub showPanel()
+    m.nowCard.hide = true
     if not m.panelShown
         m.panelShown = true
         revealPlayingChannel()
@@ -747,6 +779,12 @@ end sub
 
 ' In full screen the now-playing bar shows briefly, then fades away.
 sub flashBar()
+    ' In full screen the now-playing card replaces the bar, except for status messages (toasts).
+    if not m.panelShown and m.toastActive <> true
+        setBarVisible(false)
+        showNowCard()
+        return
+    end if
     setBarVisible(true)
     if not m.panelShown
         m.barTimer.control = "stop"
@@ -780,6 +818,7 @@ sub playItem(item as Object)
     if item.HttpHeaders <> invalid and item.HttpHeaders.Count() > 0 then content.HttpHeaders = item.HttpHeaders
     ' m.playing always keeps the channel's own URL (favorites, resume and "is this playing" use it).
     m.playing = content
+    applyVideoRect()
     m.playToken = m.playToken + 1
     m.fallbackTried = false
     m.restartTried = false
@@ -977,7 +1016,7 @@ end sub
 sub clearSearch()
     m.searchActive = false
     if m.allContent <> invalid
-        showLists(allRows(), 0, 0)
+        showLists(allRows(), firstCategoryIndex(), 0)
         m.focusOnChannels = false
         m.categoryList.setFocus(true)
     end if
@@ -1046,6 +1085,9 @@ sub showMenu()
     menuRow(root, "subtitleStyle", "Subtitle style", subtitleStyles()[getSubtitleStyleIndex()].label, true)
     menuRow(root, "quality", "Video quality", qualityOptions()[getQualityIndex()].short, true)
     if hasCountryToggle() then menuRow(root, "country", "Countries", countryLabel(), true)
+    menuRow(root, "guide", "Program guide", "", false)
+    menuRow(root, "reminders", "Reminders", StrI(m.reminders.Count()).Trim() + " set", false)
+    menuRow(root, "picture", "Picture size", pictureLabel(), true)
     menuRow(root, "search", "Search channels", "", false)
     menuRow(root, "url", "Set playlist URL", "", false)
     menuRow(root, "files", "Set My Files website", "", false)
@@ -1094,6 +1136,9 @@ sub onMenuCycle()
     else if row.id = "quality"
         stepQuality(c.delta)
         row.description = qualityOptions()[getQualityIndex()].short
+    else if row.id = "picture"
+        togglePictureMode()
+        row.description = pictureLabel()
     else if row.id = "dlna"
         if isDlnaOn() then saveSetting("dlna", "off") else saveSetting("dlna", "on")
         row.description = dlnaLabel()
@@ -1123,6 +1168,12 @@ sub onMenuSelected()
         showKeyboard("My Files website URL", getFilesUrl(), "files")
     else if action = "nas"
         showKeyboard("NAS WebDAV URL  e.g. http://user:pass@192.168.1.20:5005/videos", getDavUrl(), "nas")
+    else if action = "guide"
+        openGuide()
+    else if action = "reminders"
+        showRemindersList()
+    else if action = "picture"
+        togglePictureMode()
     else if action = "scan"
         startNetworkScan()
     else if action = "nasRemote"
@@ -1268,12 +1319,16 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         return true
     end if
 
-    ' Full screen: Up/Down zaps, any other key brings the panel back.
+    ' Full screen: Up/Down zaps, OK shows what's on, Rewind opens the guide, any other key brings the panel back.
     if not m.panelShown
         if key = "up"
             zapChannel(-1)
         else if key = "down"
             zapChannel(1)
+        else if key = "OK"
+            showNowCard()
+        else if key = "rewind"
+            openGuide()
         else if key = "options"
             showPanel()
             showMenu()
@@ -1285,6 +1340,11 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
 
     if key = "options"
         showMenu()
+        return true
+    end if
+
+    if key = "right" and m.categoryList.hasFocus() and focusedRowIsGuide()
+        openGuide()
         return true
     end if
 
@@ -1322,3 +1382,224 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
 
     return false
 end function
+
+' ---------- Program guide ----------
+
+' Category to show at launch: the first real one, skipping the "Guide" entry.
+function firstCategoryIndex() as Integer
+    if m.guideRow <> invalid and allRows().Count() > 1 then return 1
+    return 0
+end function
+
+function focusedRowIsGuide() as Boolean
+    if m.listRows = invalid or not m.categoryList.hasFocus() then return false
+    index = m.categoryList.itemFocused
+    if index < 0 or index >= m.listRows.Count() then return false
+    return m.listRows[index].id = "guide"
+end function
+
+sub onCategorySelected()
+    if focusedRowIsGuide() then openGuide()
+end sub
+
+sub loadGuideData()
+    if m.guideTask <> invalid then return
+    m.guideTask = CreateObject("roSGNode", "GuideTask")
+    m.guideTask.url = GuideUrl()
+    m.guideTask.observeField("done", "onGuideData")
+    m.guideTask.control = "run"
+end sub
+
+sub onGuideData()
+    ' Read the field once: every read copies the whole guide across threads.
+    data = m.guideTask.guide
+    m.guideTask = invalid
+    if data <> invalid and data.Count() > 0 then m.guideData = data
+end sub
+
+function programsFor(url as Dynamic) as Dynamic
+    if m.guideData = invalid then return invalid
+    key = GuideKeyFor(url)
+    if key = "" then return invalid
+    return m.guideData[key]
+end function
+
+' Bottom-right card with the current and next show (or "No program info").
+sub showNowCard()
+    if m.playing = invalid then return
+    progs = programsFor(m.playing.url)
+    i = ProgramIndexAt(progs, NowSeconds())
+    current = invalid
+    upNext = invalid
+    if i >= 0
+        current = progs[i]
+        if i + 1 < progs.Count() then upNext = progs[i + 1]
+    end if
+    m.nowCard.info = { channel: m.playing.title, logo: m.playing.HDPosterUrl, program: current, upNext: upNext }
+    m.nowCard.show = true
+end sub
+
+' Categories the guide can show (everything except the Guide entry and empty rows).
+function guideCategories() as Object
+    cats = []
+    if m.listRows = invalid then return cats
+    for each row in m.listRows
+        if row.id <> "guide" and row.getChildCount() > 0 then cats.Push(row)
+    end for
+    return cats
+end function
+
+sub openGuide()
+    cats = guideCategories()
+    if cats.Count() = 0 then return
+    ' Start with the category on screen (or the playing channel's favorites/first category).
+    m.guideCatIndex = 0
+    current = m.channelList.content
+    for i = 0 to cats.Count() - 1
+        if current <> invalid and cats[i].isSameNode(current) then m.guideCatIndex = i
+    end for
+    m.guideOpen = true
+    m.optionsMenu.visible = false
+    m.nowCard.hide = true
+    setBarVisible(false)
+    m.panel.visible = false
+    m.guide.visible = true
+    applyVideoRect()
+    fillGuide()
+    m.guide.setFocus(true)
+end sub
+
+sub fillGuide()
+    cats = guideCategories()
+    if cats.Count() = 0 then return
+    if m.guideCatIndex >= cats.Count() then m.guideCatIndex = 0
+    row = cats[m.guideCatIndex]
+    m.guideChannels = []
+    start = 0
+    for i = 0 to row.getChildCount() - 1
+        item = row.getChild(i)
+        m.guideChannels.Push({ title: item.title, url: item.url, logo: item.HDPosterUrl, programs: programsFor(item.url) })
+        if m.playing <> invalid and item.url = m.playing.url then start = i
+    end for
+    name = row.title
+    split = Instr(1, name, "  (")
+    if split > 0 then name = Left(name, split - 1)
+    watching = "nothing"
+    if m.playing <> invalid then watching = m.playing.title
+    m.guide.category = name
+    m.guide.watching = watching
+    m.guide.reminders = reminderIds()
+    m.guide.startIndex = start
+    m.guide.channels = m.guideChannels
+end sub
+
+sub closeGuide()
+    m.guideOpen = false
+    m.guide.visible = false
+    m.panel.visible = true
+    applyVideoRect()
+    if m.panelShown
+        restoreFocus()
+        setBarVisible(m.playing <> invalid)
+    else
+        m.top.setFocus(true)
+        showNowCard()
+    end if
+end sub
+
+sub onGuideAction()
+    a = m.guide.action
+    if a = invalid then return
+    ch = invalid
+    if m.guideChannels <> invalid and a.index >= 0 and a.index < m.guideChannels.Count() then ch = m.guideChannels[a.index]
+    if a.kind = "close"
+        closeGuide()
+    else if a.kind = "filter"
+        m.guideCatIndex = m.guideCatIndex + 1
+        fillGuide()
+    else if a.kind = "watch" and ch <> invalid
+        item = CreateObject("roSGNode", "ContentNode")
+        source = m.channelByUrl[ch.url]
+        if source <> invalid
+            SetChannelFields(item, source)
+        else
+            item.title = ch.title
+            item.url = ch.url
+            item.HDPosterUrl = ch.logo
+            item.streamFormat = "hls"
+        end if
+        closeGuide()
+        playItem(item)
+        hidePanel()
+    else if a.kind = "remind" and ch <> invalid
+        showReminderCard(ch, a.program)
+    else if a.kind = "quickRemind" and ch <> invalid
+        id = ReminderId(ch.url, a.program[0])
+        if findReminder(id) <> invalid
+            removeReminder(id)
+        else if not addReminder(ch, a.program, reminderDefaults())
+            showMessage("Reminders full", "You can keep up to " + StrI(MaxReminders()).Trim() + " reminders. Remove one from * > Reminders.")
+        end if
+        m.guide.reminders = reminderIds()
+    end if
+end sub
+
+sub showReminderCard(ch as Object, p as Object)
+    id = ReminderId(ch.url, p[0])
+    existing = findReminder(id)
+    d = reminderDefaults()
+    if existing <> invalid then d = { auto: existing.auto, countdown: existing.countdown, lead: existing.lead }
+    card = CreateObject("roSGNode", "ReminderCard")
+    m.top.appendChild(card)
+    m.reminderCard = card
+    m.reminderCtx = { ch: ch, p: p, id: id }
+    card.observeField("result", "onReminderCardResult")
+    card.info = { title: p[2], channel: ch.title, start: p[0], exists: existing <> invalid, auto: d.auto, countdown: d.countdown, lead: d.lead }
+    card.setFocus(true)
+end sub
+
+sub onReminderCardResult()
+    card = m.reminderCard
+    if card = invalid then return
+    res = card.result
+    ctx = m.reminderCtx
+    m.top.removeChild(card)
+    m.reminderCard = invalid
+    if res.action = "set"
+        if not addReminder(ctx.ch, ctx.p, res)
+            showMessage("Reminders full", "You can keep up to " + StrI(MaxReminders()).Trim() + " reminders. Remove one from * > Reminders.")
+        end if
+    else if res.action = "cancel"
+        removeReminder(ctx.id)
+    end if
+    if m.guideOpen then m.guide.reminders = reminderIds()
+    refocusAfterOverlay()
+end sub
+
+' * > Reminders: pick one to delete it.
+sub showRemindersList()
+    if m.reminders.Count() = 0
+        showMessage("Reminders", "No reminders set. Open the Guide and press OK on a show that hasn't started yet.")
+        return
+    end if
+    m.reminders.SortBy("start")
+    labels = []
+    for each r in m.reminders
+        labels.Push(FormatClock(r.start) + "   " + r.title + "  (" + r.channel + ")")
+    end for
+    labels.Push("Close")
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = "Reminders"
+    dialog.message = ["Pick a reminder to delete it."]
+    dialog.buttons = labels
+    dialog.observeFieldScoped("buttonSelected", "onReminderListPick")
+    m.top.dialog = dialog
+end sub
+
+sub onReminderListPick()
+    index = m.top.dialog.buttonSelected
+    m.top.dialog.close = true
+    if index < 0 or index >= m.reminders.Count() then return
+    removeReminder(m.reminders[index].id)
+    showToast("Reminder deleted")
+end sub

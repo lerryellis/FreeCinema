@@ -47,3 +47,8 @@ sub SetChannelFields(node as Object, ch as Object)
     node.description = ch.group
     if ch.headers <> invalid and ch.headers.Count() > 0 then node.HttpHeaders = ch.headers
 end sub
+
+' Compact program guide built by scripts/build_guide.py (GitHub Actions, every 3 hours).
+function GuideUrl() as String
+    return "https://raw.githubusercontent.com/lerryellis/FreeCinema/guide/guide.json"
+end function

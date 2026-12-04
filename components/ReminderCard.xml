@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small card for setting (or cancelling) a reminder on a future show. Up/Down picks a row,
+     Left/Right/OK changes it, OK on the last row confirms, Back closes. -->
+<component name="ReminderCard" extends="Group">
+    <interface>
+        <!-- { title, channel, start, exists (Boolean), auto, countdown, lead } -->
+        <field id="info" type="assocarray" onChange="onInfo"/>
+        <!-- { action: "set" | "cancel" | "close", auto, countdown, lead } -->
+        <field id="result" type="assocarray"/>
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Guide.brs"/>
+    <script type="text/brightscript" uri="pkg:/components/ReminderCard.brs"/>
+    <children>
+        <Rectangle width="1920" height="1080" color="0x00000066"/>
+        <Group translation="[1220,60]">
+            <Rectangle width="640" height="560" color="0x0C0C10F2"/>
+            <Rectangle width="640" height="2" color="0xFFFFFF1F"/>
+            <Label id="title" translation="[36,32]" width="568" wrap="false" color="0xFFFFFFFF" font="font:MediumBoldSystemFont"/>
+            <Label id="sub" translation="[36,84]" width="568" wrap="false" color="0xC9CDDAFF" font="font:SmallestSystemFont"/>
+            <Group id="rowsGroup" translation="[36,140]"/>
+        </Group>
+    </children>
+</component>

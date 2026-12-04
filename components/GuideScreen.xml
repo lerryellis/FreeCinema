@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Full-screen program guide: focused show details on top, live video in the top-right window (the scene
+     moves the Video node there), and a 2-hour channel x time grid. -->
+<component name="GuideScreen" extends="Group">
+    <interface>
+        <!-- [{ title, url, logo, programs: [[start, stop, title, desc], ...] or invalid }] -->
+        <field id="channels" type="array" onChange="onChannels"/>
+        <field id="category" type="string" onChange="renderAll"/>
+        <field id="watching" type="string" onChange="renderHero"/>
+        <!-- Reminder ids "url|start" so the grid can mark them. -->
+        <field id="reminders" type="array" onChange="renderAll"/>
+        <field id="startIndex" type="integer"/>
+        <!-- { kind: "watch" | "remind" | "quickRemind" | "filter" | "close", index, program } -->
+        <field id="action" type="assocarray"/>
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Guide.brs"/>
+    <script type="text/brightscript" uri="pkg:/components/GuideScreen.brs"/>
+    <children>
+        <Rectangle width="1920" height="1080" color="0x08080AF2"/>
+
+        <Label id="heroTitle" translation="[90,46]" width="1180" wrap="false" color="0xFFFFFFFF" font="font:LargeBoldSystemFont"/>
+        <Label id="heroMeta" translation="[90,112]" width="1180" wrap="false" color="0xC9CDDAFF" font="font:SmallSystemFont"/>
+        <Label id="heroReminder" translation="[90,150]" width="600" color="0xF5C518FF" font="font:SmallBoldSystemFont"/>
+        <Label id="heroDesc" translation="[90,190]" width="1150" height="120" wrap="true" maxLines="3" color="0xE1E4EEFF" font="font:SmallSystemFont"/>
+
+        <!-- Frame around the live video window (Video node sits behind at the same rect). -->
+        <Rectangle translation="[1328,48]" width="504" height="287" color="0xFFFFFF26"/>
+        <Rectangle id="pipHole" translation="[1330,50]" width="500" height="283" color="0x00000000"/>
+        <Rectangle translation="[1340,290]" width="480" height="34" color="0x000000A6"/>
+        <Label id="pipLabel" translation="[1352,292]" width="460" height="30" vertAlign="center" wrap="false" color="0xFFFFFFFF" font="font:SmallestSystemFont"/>
+
+        <Label id="categoryLabel" translation="[90,344]" width="280" color="0xF5C518FF" font="font:SmallestBoldSystemFont"/>
+        <Group id="ruler"/>
+        <Group id="rows"/>
+        <Rectangle id="nowLine" width="4" height="624" color="0xFF4D5EFF"/>
+        <Rectangle id="nowTag" width="96" height="28" color="0xFF4D5EFF"/>
+        <Label id="nowTagText" width="96" height="28" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" font="font:SmallestBoldSystemFont"/>
+
+        <Rectangle translation="[0,1020]" width="1920" height="2" color="0xFFFFFF14"/>
+        <Label
+            id="keys"
+            translation="[90,1030]"
+            width="1740"
+            height="40"
+            vertAlign="center"
+            text="OK  Watch / remind me      Play/Pause  Quick reminder      Left / Right  Earlier / later      Rewind / Fast-fwd  Page time      *  Category      Back  Close"
+            color="0xC9CDDAFF"
+            font="font:SmallestSystemFont"/>
+    </children>
+</component>

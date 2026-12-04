@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reminder countdown shown over anything. Cancel is focused first; if nothing is pressed before the
+     ring runs out the scene switches channel. Without auto-switch it offers Watch now / Dismiss instead. -->
+<component name="CountdownCard" extends="Group">
+    <interface>
+        <!-- { title, channel, seconds, auto (Boolean), late (Boolean: show already started) } -->
+        <field id="info" type="assocarray" onChange="onInfo"/>
+        <!-- "switch" | "cancel" | "snooze" -->
+        <field id="result" type="string"/>
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/CountdownCard.brs"/>
+    <children>
+        <Rectangle width="1920" height="1080" color="0x00000040"/>
+        <Group translation="[480,770]">
+            <Rectangle width="960" height="250" color="0x0C0C10F0"/>
+            <Rectangle width="960" height="3" color="0xF5C51873"/>
+            <Poster id="ring" translation="[40,40]" width="170" height="170" uri="pkg:/images/ring_10.png"/>
+            <Label id="seconds" translation="[40,40]" width="170" height="170" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" font="font:LargeBoldSystemFont"/>
+            <Label id="head" translation="[250,34]" width="680" color="0xF5C518FF" font="font:SmallestBoldSystemFont"/>
+            <Label id="title" translation="[250,68]" width="680" wrap="false" color="0xFFFFFFFF" font="font:MediumBoldSystemFont"/>
+            <Label id="sub" translation="[250,114]" width="680" wrap="false" color="0xC9CDDAFF" font="font:SmallestSystemFont"/>
+            <Group id="buttons" translation="[250,160]"/>
+        </Group>
+        <Timer id="tick" duration="1" repeat="true"/>
+    </children>
+</component>
