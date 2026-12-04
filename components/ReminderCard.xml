@@ -11,12 +11,12 @@
     <script type="text/brightscript" uri="pkg:/components/Guide.brs"/>
     <script type="text/brightscript" uri="pkg:/components/ReminderCard.brs"/>
     <children>
-        <Rectangle width="1920" height="1080" color="0x00000066"/>
+        <Rectangle width="1920" height="1080" color="0x090C128C"/>
         <Group translation="[1220,60]">
-            <Rectangle width="640" height="560" color="0x0C0C10F2"/>
-            <Rectangle width="640" height="2" color="0xFFFFFF1F"/>
-            <Label id="title" translation="[36,32]" width="568" wrap="false" color="0xFFFFFFFF" font="font:MediumBoldSystemFont"/>
-            <Label id="sub" translation="[36,84]" width="568" wrap="false" color="0xC9CDDAFF" font="font:SmallestSystemFont"/>
+            <Rectangle width="640" height="540" color="0x111622FA"/>
+            <Rectangle width="640" height="2" color="0xF8FAFC1A"/>
+            <Label id="title" translation="[36,32]" width="568" wrap="false" color="0xF8FAFCFF" font="font:MediumBoldSystemFont"/>
+            <Label id="sub" translation="[36,84]" width="568" wrap="false" color="0x94A3B8FF" font="font:SmallestSystemFont"/>
             <Group id="rowsGroup" translation="[36,140]"/>
         </Group>
     </children>

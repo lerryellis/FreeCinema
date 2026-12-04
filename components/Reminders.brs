@@ -237,3 +237,57 @@ function pictureModeIsZoom() as Boolean
     if m.playing = invalid then return false
     return pictureModeFor(m.playing.url) = "zoom"
 end function
+
+' ---------- Resume positions for files (My Files, NAS, DLNA) ----------
+' Kept small for the 16 KB registry: { "<FavKey of url>": seconds } for the last 10 files.
+
+function isFileFormat(format as Dynamic) as Boolean
+    if format = invalid then return false
+    return format <> "hls" and format <> "dash"
+end function
+
+function loadResumeMap() as Object
+    sec = CreateObject("roRegistrySection", "FreeCinema")
+    if sec.Exists("resume")
+        saved = ParseJson(sec.Read("resume"))
+        if type(saved) = "roAssociativeArray" then return saved
+    end if
+    return {}
+end function
+
+sub saveResumeMap(map as Object)
+    sec = CreateObject("roRegistrySection", "FreeCinema")
+    sec.Write("resume", FormatJson(map))
+    sec.Flush()
+end sub
+
+sub rememberFilePosition()
+    if m.playing = invalid then return
+    if not isFileFormat(m.playing.streamFormat) then return
+    position = Int(m.video.position)
+    if position < 15 then return
+    map = loadResumeMap()
+    if map.Count() >= 10 and not map.DoesExist(FavKey(m.playing.url)) then map = {}
+    map[FavKey(m.playing.url)] = position
+    saveResumeMap(map)
+end sub
+
+function resumePosition(url as String) as Integer
+    map = loadResumeMap()
+    key = FavKey(url)
+    if not map.DoesExist(key) then return 0
+    value = map[key]
+    if GetInterface(value, "ifInt") = invalid then return 0
+    ' Start a few seconds early so the viewer gets their bearings.
+    if value > 5 then return value - 5
+    return 0
+end function
+
+sub forgetFilePosition(url as String)
+    map = loadResumeMap()
+    key = FavKey(url)
+    if map.DoesExist(key)
+        map.Delete(key)
+        saveResumeMap(map)
+    end if
+end sub

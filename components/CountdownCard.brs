@@ -62,13 +62,13 @@ sub renderButtons()
             edge.translation = [x - 4, -4]
             edge.width = w + 8
             edge.height = 64
-            edge.color = "0xF5C518FF"
+            edge.color = "0x38BDF8FF"
         end if
         button = m.buttons.createChild("Rectangle")
         button.translation = [x, 0]
         button.width = w
         button.height = 56
-        if i = m.focus then button.color = "0xFFFFFFFF" else button.color = "0x2A2D38FF"
+        if i = m.focus then button.color = "0x182030FF" else button.color = "0x090C12FF"
         label = m.buttons.createChild("Label")
         label.translation = [x, 0]
         label.width = w
@@ -76,7 +76,7 @@ sub renderButtons()
         label.horizAlign = "center"
         label.vertAlign = "center"
         label.font = "font:SmallestBoldSystemFont"
-        if i = m.focus then label.color = "0x111111FF" else label.color = "0xFFFFFFFF"
+        label.color = "0xF8FAFCFF"
         label.text = m.labels[i]
         x = x + w + 20
     end for

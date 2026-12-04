@@ -42,38 +42,58 @@ end sub
 
 sub render()
     m.rowsGroup.removeChildrenIndex(m.rowsGroup.getChildCount(), 0)
-    autoText = "Off"
-    if m.auto then autoText = "On"
-    rows = [
-        { label: "Auto-switch channel", value: autoText }
-        { label: "Countdown before switching", value: StrI(CountdownChoices()[m.countIdx]).Trim() + " seconds" }
-        { label: "Start the countdown", value: LeadChoices()[m.leadIdx].label }
-    ]
-    if m.exists
-        rows.Push({ label: "Cancel reminder", value: "OK" })
+
+    ' Row 0: auto-switch toggle.
+    rowBox(0, m.focus = 0)
+    addLabel(22, 0, 400, 76, "Auto-switch channel", "0xF8FAFCFF", "left")
+    if m.auto
+        addRect(474, 19, 72, 38, "0x38BDF8FF")
+        addRect(508, 23, 34, 30, "0xFFFFFFFF")
     else
-        rows.Push({ label: "Set reminder", value: "OK" })
+        addRect(474, 19, 72, 38, "0x334155FF")
+        addRect(478, 23, 34, 30, "0x94A3B8FF")
     end if
-    for i = 0 to rows.Count() - 1
-        y = i * 96
-        isFocus = (i = m.focus)
-        if isFocus
-            addRect(-4, y - 4, 576, 84, "0xF5C518FF")
-            addRect(0, y, 568, 76, "0xFFFFFFFF")
+
+    ' Row 1: countdown length.
+    rowBox(96, m.focus = 1)
+    addLabel(22, 96, 360, 76, "Countdown before switch", "0xF8FAFCFF", "left")
+    value = StrI(CountdownChoices()[m.countIdx]).Trim() + " seconds"
+    if m.focus = 1 then value = "<  " + value + "  >"
+    addLabel(370, 96, 176, 76, value, "0x94A3B8FF", "right")
+
+    ' Row 2: when the countdown starts, as three pills.
+    addLabel(2, 186, 400, 34, "Start the countdown", "0x94A3B8FF", "left")
+    x = 0
+    for i = 0 to LeadChoices().Count() - 1
+        w = 182
+        selected = (i = m.leadIdx)
+        if selected and m.focus = 2 then addRect(x - 4, 222, w + 8, 60, "0x38BDF8FF")
+        if selected
+            addRect(x, 226, w, 52, "0x1B3A4FFF")
         else
-            addRect(0, y, 568, 76, "0x1C1E27FF")
+            addRect(x, 226, w, 52, "0x090C12FF")
         end if
-        labelColor = "0xFFFFFFFF"
-        valueColor = "0x9AA0B4FF"
-        if isFocus
-            labelColor = "0x111111FF"
-            valueColor = "0x555555FF"
-        end if
-        addLabel(22, y, 360, 76, rows[i].label, labelColor, "left")
-        value = rows[i].value
-        if isFocus and i < 3 then value = "<  " + value + "  >"
-        addLabel(330, y, 216, 76, value, valueColor, "right")
+        color = "0x94A3B8FF"
+        if selected then color = "0xF8FAFCFF"
+        addLabel(x, 226, w, 52, LeadChoices()[i].label, color, "center")
+        x = x + w + 11
     end for
+
+    ' Row 3: solid button.
+    if m.focus = 3 then addRect(-4, 304, 576, 84, "0x38BDF8FF")
+    addRect(0, 308, 568, 76, "0xF8FAFCFF")
+    label = "Set reminder"
+    if m.exists then label = "Cancel reminder"
+    addLabel(0, 308, 568, 76, label, "0x090C12FF", "center")
+end sub
+
+sub rowBox(y as Integer, isFocus as Boolean)
+    if isFocus
+        addRect(-4, y - 4, 576, 84, "0x38BDF8FF")
+        addRect(0, y, 568, 76, "0x182030FF")
+    else
+        addRect(0, y, 568, 76, "0x090C12FF")
+    end if
 end sub
 
 sub addRect(x as Integer, y as Integer, w as Integer, h as Integer, color as String)

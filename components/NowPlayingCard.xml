@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Full-screen "now playing" card (bottom-right) and clock (top-right). Set info, then show = true;
-     it fades out by itself after 6 seconds. -->
+<!-- Full-screen Now Playing HUD: one bottom bar (88% #0E1117, hairline top) with channel on the left,
+     show / LIVE / time / progress in the middle and clock + up next on the right.
+     Set info, then show = true; it fades out by itself after 6 seconds. -->
 <component name="NowPlayingCard" extends="Group">
     <interface>
-        <!-- { channel, logo, program: [start, end, title, desc] or invalid, upNext: same or invalid } -->
+        <!-- { channel, category, logo, program: [start, end, title, desc] or invalid, upNext: same or invalid } -->
         <field id="info" type="assocarray" onChange="render"/>
         <field id="show" type="boolean" alwaysNotify="true" onChange="onShow"/>
         <field id="hide" type="boolean" alwaysNotify="true" onChange="onHide"/>
@@ -12,73 +13,36 @@
     <script type="text/brightscript" uri="pkg:/components/NowPlayingCard.brs"/>
     <children>
         <Group id="root" opacity="0">
-            <Label
-                id="clock"
-                translation="[1500,36]"
-                width="380"
-                horizAlign="right"
-                color="0xFFFFFFFF"
-                font="font:MediumBoldSystemFont"/>
-            <Group id="card" translation="[1240,770]">
-                <Rectangle id="bg" width="640" height="270" color="0x0A0A0CE0"/>
-                <Rectangle width="640" height="2" color="0xFFFFFF1A"/>
+            <Group translation="[46,890]">
+                <Rectangle width="1828" height="144" color="0x0E1117E0"/>
+                <Rectangle width="1828" height="2" color="0xF8FAFC24"/>
+
                 <Poster
                     id="logo"
-                    translation="[28,28]"
-                    width="150"
-                    height="90"
-                    loadWidth="150"
-                    loadHeight="90"
+                    translation="[28,38]"
+                    width="120"
+                    height="68"
+                    loadWidth="120"
+                    loadHeight="68"
                     loadDisplayMode="scaleToFit"
                     failedBitmapUri="pkg:/images/default_logo.png"/>
-                <Label
-                    id="channel"
-                    translation="[196,26]"
-                    width="416"
-                    wrap="false"
-                    color="0xC9CDDAFF"
-                    font="font:SmallestSystemFont"/>
-                <Label
-                    id="title"
-                    translation="[196,58]"
-                    width="416"
-                    height="72"
-                    wrap="true"
-                    maxLines="2"
-                    color="0xFFFFFFFF"
-                    font="font:MediumBoldSystemFont"/>
-                <Rectangle id="barTrack" translation="[28,142]" width="584" height="10" color="0xFFFFFF2E"/>
-                <Rectangle id="barFill" translation="[28,142]" width="0" height="10" color="0xF5C518FF"/>
-                <Label
-                    id="live"
-                    translation="[28,164]"
-                    text="LIVE"
-                    color="0xFF4D5EFF"
-                    font="font:SmallestBoldSystemFont"/>
-                <Label
-                    id="times"
-                    translation="[96,164]"
-                    width="300"
-                    color="0xC9CDDAFF"
-                    font="font:SmallestSystemFont"/>
-                <Label
-                    id="left"
-                    translation="[392,164]"
-                    width="220"
-                    horizAlign="right"
-                    color="0xC9CDDAFF"
-                    font="font:SmallestSystemFont"/>
-                <Rectangle id="divider" translation="[28,206]" width="584" height="2" color="0xFFFFFF24"/>
-                <Label
-                    id="next"
-                    translation="[28,220]"
-                    width="584"
-                    wrap="false"
-                    color="0xFFFFFFFF"
-                    font="font:SmallestSystemFont"/>
+                <Label id="channel" translation="[166,34]" width="300" wrap="false" color="0xF8FAFCFF" font="font:SmallBoldSystemFont"/>
+                <Label id="category" translation="[166,78]" width="300" wrap="false" color="0x94A3B8FF" font="font:SmallestSystemFont"/>
+
+                <Label id="title" translation="[500,24]" width="840" wrap="false" color="0xF8FAFCFF" font="font:MediumBoldSystemFont"/>
+                <Label id="live" translation="[500,76]" text="LIVE" color="0xF43F5EFF" font="font:SmallestBoldSystemFont"/>
+                <Label id="times" translation="[570,76]" width="300" color="0x94A3B8FF" font="font:SmallestSystemFont"/>
+                <Label id="left" translation="[880,76]" width="200" color="0x94A3B8FF" font="font:SmallestSystemFont"/>
+                <Rectangle id="barTrack" translation="[500,116]" width="840" height="6" color="0x94A3B840"/>
+                <Rectangle id="barFill" translation="[500,116]" width="0" height="6" color="0xF8FAFCFF"/>
+                <Rectangle id="noEpgPill" translation="[500,52]" width="300" height="40" color="0x64748B40"/>
+                <Label id="noEpg" translation="[500,52]" width="300" height="40" horizAlign="center" vertAlign="center" text="LIVE FEED  -  NO EPG" color="0x94A3B8FF" font="font:SmallestBoldSystemFont"/>
+
+                <Label id="clock" translation="[1380,24]" width="420" horizAlign="right" color="0xF8FAFCFF" font="font:MediumBoldSystemFont"/>
+                <Label id="next" translation="[1380,78]" width="420" horizAlign="right" wrap="false" color="0x94A3B8FF" font="font:SmallestSystemFont"/>
             </Group>
         </Group>
-        <Animation id="fade" duration="0.3" easeFunction="outQuad">
+        <Animation id="fade" duration="0.25" easeFunction="outQuad">
             <FloatFieldInterpolator id="fadeKeys" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="root.opacity"/>
         </Animation>
         <Timer id="hideTimer" duration="6" repeat="false"/>

@@ -188,7 +188,7 @@ sub renderRuler()
         label = m.ruler.createChild("Label")
         label.translation = [GridX() + Int(i * GridW() / 4), 346]
         label.font = "font:SmallestSystemFont"
-        label.color = "0x9AA0B4FF"
+        label.color = "0x94A3B8FF"
         label.text = FormatClock(m.ws + i * 1800)
     end for
     now = NowSeconds()
@@ -200,9 +200,9 @@ sub renderRuler()
         x = GridX() + Int((now - m.ws) * GridW() / WindowSecs())
         m.nowLine.translation = [x - 2, RowY0()]
         m.nowLine.height = VisibleRows() * RowStep() - 8
-        m.nowTag.translation = [x - 48, 372]
-        m.nowTagText.translation = [x - 48, 372]
-        m.nowTagText.text = FormatClock(now).Replace(" AM", "").Replace(" PM", "")
+        m.nowTag.translation = [x - 36, 372]
+        m.nowTagText.translation = [x - 36, 372]
+        m.nowTagText.text = "NOW"
     end if
 end sub
 
@@ -217,7 +217,9 @@ sub renderRows()
         ch = m.list[i]
         y = RowY0() + r * RowStep()
         isSel = (i = m.sel)
-        if isSel then addRect(80, y, 292, 92, "0xFFFFFF1A")
+        ' Channels without listings stay selectable but are dimmed to ~45%.
+        hasListings = (type(ch.programs) = "roArray")
+        if isSel then addRect(80, y, 292, 92, "0x182030FF")
         logo = m.rows.createChild("Poster")
         logo.translation = [92, y + 12]
         logo.width = 118
@@ -227,7 +229,12 @@ sub renderRows()
         logo.loadDisplayMode = "scaleToFit"
         logo.failedBitmapUri = "pkg:/images/default_logo.png"
         logo.uri = ch.logo
-        addLabel(222, y, 146, 92, ch.title, "0xFFFFFFFF", true)
+        nameColor = "0xF8FAFCFF"
+        if not hasListings
+            logo.opacity = 0.45
+            nameColor = "0xF8FAFC73"
+        end if
+        addLabel(222, y, 146, 92, ch.title, nameColor, true)
 
         drawn = 0
         progs = ch.programs
@@ -250,27 +257,30 @@ sub renderRows()
             end for
         end if
         if drawn = 0
-            color = "0x15171EFF"
-            if isSel then color = "0x2A2D38FF"
-            addRect(GridX(), y, GridW() - 6, 92, color)
-            addLabel(GridX() + 18, y, GridW() - 40, 92, "No program info for this channel", "0x9AA0B4FF", false)
+            if isSel
+                addRect(GridX() - 4, y - 4, GridW() + 2, 100, "0x38BDF8FF")
+                addRect(GridX(), y, GridW() - 6, 92, "0x182030FF")
+            else
+                addRect(GridX(), y, GridW() - 6, 92, "0x11162273")
+            end if
+            addLabel(GridX() + 18, y, GridW() - 40, 92, "No program info", "0x64748BFF", false)
         end if
     end for
 end sub
 
 sub drawProgram(x as Integer, y as Integer, w as Integer, p as Object, isFocus as Boolean, airing as Boolean, hasReminder as Boolean)
     if isFocus
-        addRect(x - 4, y - 4, w + 8, 100, "0xF5C518FF")
-        addRect(x, y, w, 92, "0xFFFFFFFF")
+        addRect(x - 4, y - 4, w + 8, 100, "0x38BDF8FF")
+        addRect(x, y, w, 92, "0x182030FF")
     else if airing
-        addRect(x, y, w, 92, "0x22252FFF")
+        addRect(x, y, w, 92, "0x151B28FF")
     else
-        addRect(x, y, w, 92, "0x1A1C25FF")
+        addRect(x, y, w, 92, "0x111622FF")
     end if
-    textColor = "0xFFFFFFFF"
-    if isFocus then textColor = "0x111111FF"
+    textColor = "0x94A3B8FF"
+    if isFocus or airing then textColor = "0xF8FAFCFF"
     if w > 40 then addLabel(x + 14, y, w - 28, 92, p[2], textColor, false)
-    if hasReminder then addRect(x + w - 20, y + 10, 10, 10, "0xF5C518FF")
+    if hasReminder then addRect(x + w - 20, y + 10, 10, 10, "0xF59E0BFF")
 end sub
 
 sub addRect(x as Integer, y as Integer, w as Integer, h as Integer, color as String)
@@ -315,6 +325,9 @@ sub renderHero()
     p = f.p
     now = NowSeconds()
     meta = FormatRange(p[0], p[1]) + "      " + ch.title
+    if ch.genres <> invalid
+        if ch.genres <> "" then meta = meta + "      " + ch.genres
+    end if
     if p[0] > now then meta = meta + "      Starts " + FormatStartsIn(p[0] - now)
     if p[0] <= now and now < p[1] then meta = meta + "      On now"
     m.heroTitle.text = p[2]

@@ -813,6 +813,8 @@ sub onChannelSelected()
 end sub
 
 sub playItem(item as Object)
+    ' Leaving a My Files / NAS / DLNA video keeps its place, so it resumes where it was.
+    rememberFilePosition()
     content = CreateObject("roSGNode", "ContentNode")
     content.title = item.title
     content.url = item.url
@@ -878,6 +880,10 @@ sub startVideo(url as String, locked as Boolean)
     m.lockedVariant = locked
     m.variantPending = false
     m.stallTimer.duration = 20
+    if isFileFormat(vc.streamFormat)
+        resumeAt = resumePosition(m.playing.url)
+        if resumeAt > 0 then vc.PlayStart = resumeAt
+    end if
     m.video.content = vc
     m.video.control = "play"
     m.stallTimer.control = "stop"
@@ -944,6 +950,7 @@ sub onVideoState()
         ' A file (My Files) that finishes has simply ended.
         if state = "finished" and m.playing.streamFormat <> "hls"
             m.stallTimer.control = "stop"
+            forgetFilePosition(m.playing.url)
             showPanel()
             return
         end if
@@ -1440,7 +1447,7 @@ sub showNowCard()
         current = progs[i]
         if i + 1 < progs.Count() then upNext = progs[i + 1]
     end if
-    m.nowCard.info = { channel: m.playing.title, logo: m.playing.HDPosterUrl, program: current, upNext: upNext }
+    m.nowCard.info = { channel: m.playing.title, category: playingCategory(), logo: m.playing.HDPosterUrl, program: current, upNext: upNext }
     m.nowCard.show = true
 end sub
 
@@ -1485,7 +1492,7 @@ sub fillGuide()
     start = 0
     for i = 0 to row.getChildCount() - 1
         item = row.getChild(i)
-        m.guideChannels.Push({ title: item.title, url: item.url, logo: item.HDPosterUrl, programs: programsFor(item.url) })
+        m.guideChannels.Push({ title: item.title, url: item.url, logo: item.HDPosterUrl, programs: programsFor(item.url), genres: guideGenres(item.url) })
         if m.playing <> invalid
             if item.url = m.playing.url then start = i
         end if
@@ -1615,3 +1622,34 @@ sub onReminderListPick()
     showToast("Reminder deleted")
 end sub
 
+
+' Category name for the HUD: the row being browsed if it holds the channel, else the channel's first category.
+function playingCategory() as String
+    if m.playing = invalid then return ""
+    row = m.channelList.content
+    if row <> invalid
+        if indexOfUrl(row, m.playing.url) >= 0
+            name = row.title
+            split = Instr(1, name, "  (")
+            if split > 0 then name = Left(name, split - 1)
+            return name
+        end if
+    end if
+    ch = m.channelByUrl[m.playing.url]
+    if ch = invalid then return ""
+    if ch.cats = invalid then return ""
+    if ch.cats.Count() = 0 then return ""
+    return ch.cats[0]
+end function
+
+' Up to two genre names for the guide's details line, e.g. "Sitcoms  -  Old School".
+function guideGenres(url as String) as String
+    ch = m.channelByUrl[url]
+    if ch = invalid then return ""
+    if ch.cats = invalid then return ""
+    names = []
+    for each c in ch.cats
+        if names.Count() < 2 then names.Push(c)
+    end for
+    return names.Join("  -  ")
+end function
