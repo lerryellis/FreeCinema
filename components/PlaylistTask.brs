@@ -35,6 +35,10 @@ sub run()
     for each row in myRows
         channels.Append(row.items)
     end for
+    ' Favorites are saved as fingerprints; computing them here keeps the render thread free.
+    for each ch in channels
+        ch.favKey = FavKey(ch.url)
+    end for
     m.top.channels = channels
     ' rows is set last: the scene observes it as the "done" signal.
     m.top.rows = BuildContent(rows)

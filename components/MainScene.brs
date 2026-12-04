@@ -77,6 +77,7 @@ sub init()
     m.searchActive = false
     m.task = invalid
     m.channelByUrl = {}
+    m.channelByFavKey = {}
     m.rowNames = []
     m.playing = invalid
     loadFavorites()
@@ -289,8 +290,10 @@ sub onRowsLoaded()
     if m.channels = invalid then m.channels = []
     m.allContent = m.task.rows
     m.channelByUrl = {}
+    m.channelByFavKey = {}
     for each ch in m.channels
         m.channelByUrl[ch.url] = ch
+        if ch.favKey <> invalid then m.channelByFavKey[ch.favKey] = ch
     end for
     m.rowNames = []
     for i = 0 to m.allContent.getChildCount() - 1

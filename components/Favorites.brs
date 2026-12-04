@@ -1,9 +1,11 @@
-' Favorites are stored in the registry as a JSON array of stream URLs (registry space is ~16KB,
-' so only URLs are saved) and resolved against the loaded playlist. They are shown at the top
-' of the main content as "Favorites - All" plus one row per genre/network the channel belongs to.
+' Favorites are stored in the registry as a JSON array of 16-character fingerprints (MD5 of the
+' stream URL, see FavKey in Config.brs). The Roku gives an app ~16 KB of registry in total, and
+' fingerprints keep 200 favorites near 4 KB however long the URLs are. They are resolved against the
+' loaded playlist (PlaylistTask stores ch.favKey) and shown at the top as "Favorites" plus one row
+' per genre/network the channel belongs to.
 
 function MaxFavorites() as Integer
-    return 100
+    return 200
 end function
 
 sub loadFavorites()
@@ -13,12 +15,22 @@ sub loadFavorites()
     if not sec.Exists("favorites") then return
     saved = ParseJson(sec.Read("favorites"))
     if type(saved) <> "roArray" then return
-    for each url in saved
-        if type(url) = "roString" or type(url) = "String"
-            m.favorites.Push(url)
-            m.favSet[url] = true
+    converted = false
+    for each item in saved
+        if type(item) = "roString" or type(item) = "String"
+            ' Older versions saved full URLs; turn them into fingerprints once.
+            key = item
+            if Len(item) <> 16 or Instr(1, item, "/") > 0
+                key = FavKey(item)
+                converted = true
+            end if
+            if not m.favSet.DoesExist(key)
+                m.favorites.Push(key)
+                m.favSet[key] = true
+            end if
         end if
     end for
+    if converted then saveFavorites()
 end sub
 
 sub saveFavorites()
@@ -51,9 +63,10 @@ sub seedDefaultFavorites()
     for each ch in m.channels
         key = LCase(ch.name)
         if wanted.DoesExist(key) and m.favorites.Count() < MaxFavorites()
-            if not isFavorite(ch.url)
-                m.favorites.Push(ch.url)
-                m.favSet[ch.url] = true
+            fav = channelFavKey(ch)
+            if not m.favSet.DoesExist(fav)
+                m.favorites.Push(fav)
+                m.favSet[fav] = true
             end if
             wanted.Delete(key)
             done[key] = true
@@ -66,23 +79,29 @@ sub seedDefaultFavorites()
     sec.Flush()
 end sub
 
+function channelFavKey(ch as Object) as String
+    if ch.favKey <> invalid then return ch.favKey
+    return FavKey(ch.url)
+end function
+
 function isFavorite(url as String) as Boolean
-    return m.favSet.DoesExist(url)
+    return m.favSet.DoesExist(FavKey(url))
 end function
 
 ' Adds or removes the channel; returns false if the favorites list is full.
 function toggleFavorite(url as String) as Boolean
-    if isFavorite(url)
-        m.favSet.Delete(url)
+    key = FavKey(url)
+    if m.favSet.DoesExist(key)
+        m.favSet.Delete(key)
         kept = []
-        for each u in m.favorites
-            if u <> url then kept.Push(u)
+        for each k in m.favorites
+            if k <> key then kept.Push(k)
         end for
         m.favorites = kept
     else
         if m.favorites.Count() >= MaxFavorites() then return false
-        m.favorites.Push(url)
-        m.favSet[url] = true
+        m.favorites.Push(key)
+        m.favSet[key] = true
     end if
     saveFavorites()
     refreshFavoriteRows()
@@ -102,8 +121,8 @@ sub refreshFavoriteRows()
     if m.allContent = invalid then return
 
     favs = []
-    for each url in m.favorites
-        ch = m.channelByUrl[url]
+    for each key in m.favorites
+        ch = m.channelByFavKey[key]
         if ch <> invalid then favs.Push(ch)
     end for
     if favs.Count() = 0 then return

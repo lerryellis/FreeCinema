@@ -52,3 +52,12 @@ end sub
 function GuideUrl() as String
     return "https://raw.githubusercontent.com/lerryellis/FreeCinema/guide/guide.json"
 end function
+
+' 16-character fingerprint of a stream URL (start of its MD5), used to save favorites compactly.
+function FavKey(url as String) as String
+    bytes = CreateObject("roByteArray")
+    bytes.FromAsciiString(url)
+    digest = CreateObject("roEVPDigest")
+    digest.Setup("md5")
+    return Left(digest.Process(bytes), 16)
+end function
