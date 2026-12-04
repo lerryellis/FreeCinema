@@ -17,8 +17,10 @@ sub loadReminders()
     if type(saved) <> "roArray" then return
     now = NowSeconds()
     for each r in saved
-        if type(r) = "roAssociativeArray" and r.url <> invalid and GetInterface(r.ends, "ifInt") <> invalid
-            if r.ends > now then m.reminders.Push(r)
+        if type(r) = "roAssociativeArray"
+            if r.url <> invalid and GetInterface(r.ends, "ifInt") <> invalid
+                if r.ends > now then m.reminders.Push(r)
+            end if
         end if
     end for
 end sub
@@ -167,10 +169,13 @@ function pictureModeFor(url as Dynamic) as String
     sec = CreateObject("roRegistrySection", "FreeCinema")
     if sec.Exists("picture")
         saved = ParseJson(sec.Read("picture"))
-        if type(saved) = "roAssociativeArray" and saved.DoesExist(key) then return saved[key]
+        if type(saved) = "roAssociativeArray"
+            if saved.DoesExist(key) then return saved[key]
+        end if
     end if
     ch = m.channelByUrl[url]
-    if ch <> invalid and ch.cats <> invalid
+    if ch = invalid then return "fit"
+    if ch.cats <> invalid
         for each c in ch.cats
             if c = "Old School" then return "zoom"
         end for
@@ -217,7 +222,7 @@ sub applyVideoRect()
         m.video.translation = [1330, 50]
         m.video.width = 500
         m.video.height = 283
-    else if m.playing <> invalid and pictureModeFor(m.playing.url) = "zoom"
+    else if pictureModeIsZoom()
         m.video.translation = [0, -180]
         m.video.width = 1920
         m.video.height = 1440
@@ -227,3 +232,8 @@ sub applyVideoRect()
         m.video.height = 1080
     end if
 end sub
+
+function pictureModeIsZoom() as Boolean
+    if m.playing = invalid then return false
+    return pictureModeFor(m.playing.url) = "zoom"
+end function

@@ -27,7 +27,8 @@ sub render()
     m.logo.uri = info.logo
     m.channel.text = info.channel
     p = info.program
-    hasProgram = (type(p) = "roArray" and p.Count() >= 3)
+    hasProgram = false
+    if type(p) = "roArray" then hasProgram = (p.Count() >= 3)
     for each node in [m.barTrack, m.barFill, m.live, m.times, m.leftLabel, m.divider, m.nextLabel]
         node.visible = hasProgram
     end for
@@ -51,7 +52,9 @@ sub render()
     m.times.text = FormatRange(p[0], p[1])
     m.leftLabel.text = FormatLeft(p[1] - now)
     n = info.upNext
-    if type(n) = "roArray" and n.Count() >= 3
+    hasNext = false
+    if type(n) = "roArray" then hasNext = (n.Count() >= 3)
+    if hasNext
         m.nextLabel.text = "Up next " + FormatClock(n[0]) + "    " + n[2]
     else
         m.nextLabel.text = "Up next: no listing"

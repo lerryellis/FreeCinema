@@ -1414,7 +1414,9 @@ sub onGuideData()
     ' Read the field once: every read copies the whole guide across threads.
     data = m.guideTask.guide
     m.guideTask = invalid
-    if data <> invalid and data.Count() > 0 then m.guideData = data
+    if data <> invalid
+        if data.Count() > 0 then m.guideData = data
+    end if
 end sub
 
 function programsFor(url as Dynamic) as Dynamic
@@ -1456,7 +1458,9 @@ sub openGuide()
     m.guideCatIndex = 0
     current = m.channelList.content
     for i = 0 to cats.Count() - 1
-        if current <> invalid and cats[i].isSameNode(current) then m.guideCatIndex = i
+        if current <> invalid
+            if cats[i].isSameNode(current) then m.guideCatIndex = i
+        end if
     end for
     m.guideOpen = true
     m.optionsMenu.visible = false
@@ -1479,7 +1483,9 @@ sub fillGuide()
     for i = 0 to row.getChildCount() - 1
         item = row.getChild(i)
         m.guideChannels.Push({ title: item.title, url: item.url, logo: item.HDPosterUrl, programs: programsFor(item.url) })
-        if m.playing <> invalid and item.url = m.playing.url then start = i
+        if m.playing <> invalid
+            if item.url = m.playing.url then start = i
+        end if
     end for
     name = row.title
     split = Instr(1, name, "  (")
@@ -1511,7 +1517,9 @@ sub onGuideAction()
     a = m.guide.action
     if a = invalid then return
     ch = invalid
-    if m.guideChannels <> invalid and a.index >= 0 and a.index < m.guideChannels.Count() then ch = m.guideChannels[a.index]
+    if m.guideChannels <> invalid
+        if a.index >= 0 and a.index < m.guideChannels.Count() then ch = m.guideChannels[a.index]
+    end if
     if a.kind = "close"
         closeGuide()
     else if a.kind = "filter"
@@ -1603,3 +1611,4 @@ sub onReminderListPick()
     removeReminder(m.reminders[index].id)
     showToast("Reminder deleted")
 end sub
+

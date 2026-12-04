@@ -34,6 +34,11 @@ sub init()
     m.sel = 0
     m.topRow = 0
     m.remSet = {}
+    ' The scene sets category/reminders before channels, so the time window must exist from the start.
+    now = NowSeconds()
+    m.nowFloor = now - (now mod 1800)
+    m.ws = m.nowFloor
+    m.focusT = now
 end sub
 
 sub onChannels()
@@ -95,22 +100,28 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     else if key = "right"
         progs = invalid
         if count > 0 then progs = m.list[m.sel].programs
-        if f <> invalid and f.index + 1 < progs.Count()
-            m.focusT = progs[f.index + 1][0]
-        else
-            m.focusT = m.focusT + 1800
+        moved = false
+        if f <> invalid
+            if f.index + 1 < progs.Count()
+                m.focusT = progs[f.index + 1][0]
+                moved = true
+            end if
         end if
+        if not moved then m.focusT = m.focusT + 1800
         if m.focusT > m.nowFloor + 6 * 3600 then m.focusT = m.nowFloor + 6 * 3600
         fitWindow()
         renderAll()
     else if key = "left"
         progs = invalid
         if count > 0 then progs = m.list[m.sel].programs
-        if f <> invalid and f.index > 0
-            m.focusT = progs[f.index - 1][0]
-        else
-            m.focusT = m.focusT - 1800
+        moved = false
+        if f <> invalid
+            if f.index > 0
+                m.focusT = progs[f.index - 1][0]
+                moved = true
+            end if
         end if
+        if not moved then m.focusT = m.focusT - 1800
         fitWindow()
         renderAll()
     else if key = "fastforward" or key = "rewind"
@@ -125,13 +136,13 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     else if key = "OK"
         if count = 0 then return true
         now = NowSeconds()
-        if f <> invalid and f.p[0] > now
-            sendAction("remind", f.p)
-        else
-            sendAction("watch", invalid)
-        end if
+        future = false
+        if f <> invalid then future = (f.p[0] > now)
+        if future then sendAction("remind", f.p) else sendAction("watch", invalid)
     else if key = "play"
-        if f <> invalid and f.p[0] > NowSeconds() then sendAction("quickRemind", f.p)
+        if f <> invalid
+            if f.p[0] > NowSeconds() then sendAction("quickRemind", f.p)
+        end if
     else if key = "options"
         sendAction("filter", invalid)
     else if key = "back"
@@ -217,7 +228,8 @@ sub renderRows()
                     x = GridX() + Int((x0 - m.ws) * GridW() / WindowSecs())
                     w = Int((x1 - x0) * GridW() / WindowSecs()) - 6
                     if w >= 10
-                        isFocus = isSel and f <> invalid and f.p[0] = p[0]
+                        isFocus = false
+                        if isSel and f <> invalid then isFocus = (f.p[0] = p[0])
                         drawProgram(x, y, w, p, isFocus, p[0] <= now and now < p[1], m.remSet.DoesExist(ch.url + "|" + StrI(p[0]).Trim()))
                         drawn = drawn + 1
                     end if

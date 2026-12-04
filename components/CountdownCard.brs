@@ -15,7 +15,9 @@ sub onInfo()
     m.auto = true
     if GetInterface(info.auto, "ifBoolean") <> invalid then m.auto = info.auto
     m.total = 10
-    if GetInterface(info.seconds, "ifInt") <> invalid and info.seconds > 0 then m.total = info.seconds
+    if GetInterface(info.seconds, "ifInt") <> invalid
+        if info.seconds > 0 then m.total = info.seconds
+    end if
     m.remaining = m.total
     late = false
     if GetInterface(info.late, "ifBoolean") <> invalid then late = info.late
