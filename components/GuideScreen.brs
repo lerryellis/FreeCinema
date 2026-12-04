@@ -39,6 +39,18 @@ sub init()
     m.nowFloor = now - (now mod 1800)
     m.ws = m.nowFloor
     m.focusT = now
+    ' Key presses only move the focus; the grid redraws at most every 50 ms, so holding or
+    ' rapidly pressing Left/Right never queues up dozens of full redraws.
+    m.renderTimer = CreateObject("roSGNode", "Timer")
+    m.renderTimer.duration = 0.05
+    m.renderTimer.observeField("fire", "renderAll")
+    m.top.appendChild(m.renderTimer)
+end sub
+
+sub requestRender()
+    if m.renderPending = true then return
+    m.renderPending = true
+    m.renderTimer.control = "start"
 end sub
 
 sub onChannels()
@@ -96,7 +108,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         if m.sel >= count then m.sel = 0
         if m.sel < m.topRow then m.topRow = m.sel
         if m.sel >= m.topRow + VisibleRows() then m.topRow = m.sel - VisibleRows() + 1
-        renderAll()
+        requestRender()
     else if key = "right"
         progs = invalid
         if count > 0 then progs = m.list[m.sel].programs
@@ -110,7 +122,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         if not moved then m.focusT = m.focusT + 1800
         if m.focusT > m.nowFloor + 6 * 3600 then m.focusT = m.nowFloor + 6 * 3600
         fitWindow()
-        renderAll()
+        requestRender()
     else if key = "left"
         progs = invalid
         if count > 0 then progs = m.list[m.sel].programs
@@ -123,7 +135,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         end if
         if not moved then m.focusT = m.focusT - 1800
         fitWindow()
-        renderAll()
+        requestRender()
     else if key = "fastforward" or key = "rewind"
         shift = WindowSecs()
         if key = "rewind" then shift = -shift
@@ -132,7 +144,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         if m.ws > m.nowFloor + 4 * 3600 then m.ws = m.nowFloor + 4 * 3600
         m.focusT = m.ws + 60
         if key = "rewind" and m.ws <= m.nowFloor then m.focusT = NowSeconds()
-        renderAll()
+        requestRender()
     else if key = "OK"
         if count = 0 then return true
         now = NowSeconds()
@@ -156,6 +168,7 @@ sub sendAction(kind as String, program as Dynamic)
 end sub
 
 sub renderAll()
+    m.renderPending = false
     if m.list = invalid then return
     m.remSet = {}
     if m.top.reminders <> invalid
